@@ -61,6 +61,13 @@ namespace LectorGastosLambda.Services
         // Hora actual de Lima (UTC-5, sin horario de verano)
         public static DateTime AhoraLima() => DateTime.UtcNow.AddHours(-5);
 
+        // Las fechas se guardan como texto sin zona horaria: siempre en hora de Lima, aunque el servidor esté en otra región
+        public const string FormatoFechaHora = "yyyy-MM-ddTHH:mm:ss";
+        public static string AhoraLimaTexto() => AhoraLima().ToString(FormatoFechaHora, CultureInfo.InvariantCulture);
+        // Un correo sin cabecera Date llega como MinValue: se toma la hora actual
+        public static DateTime ALima(DateTimeOffset momento) =>
+            momento == DateTimeOffset.MinValue ? AhoraLima() : momento.UtcDateTime.AddHours(-5);
+
         public static string MesActualLima() => AhoraLima().ToString("yyyy-MM", CultureInfo.InvariantCulture);
 
         public static Dictionary<string, decimal> TotalesPorCategoria(IEnumerable<Gasto> gastos) =>

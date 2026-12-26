@@ -1,4 +1,5 @@
 ﻿using Amazon.DynamoDBv2;
+using LectorGastosLambda.Services;
 using Amazon.DynamoDBv2.DataModel;
 using Amazon.DynamoDBv2.DocumentModel;
 using Amazon.Lambda.APIGatewayEvents;
@@ -62,7 +63,7 @@ namespace LectorGastosLambda.Functions
             var nuevoIngreso = new Ingreso
             {
                 UsuarioID = userId,
-                FechaOperacion = string.IsNullOrEmpty(peticion.Fecha) ? DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss") : peticion.Fecha,
+                FechaOperacion = string.IsNullOrEmpty(peticion.Fecha) ? ReglasGastos.AhoraLimaTexto() : peticion.Fecha,
                 IngresoId = Guid.NewGuid().ToString(),
                 Monto = peticion.Monto,
                 Descripcion = peticion.Descripcion,

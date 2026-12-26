@@ -41,5 +41,9 @@ namespace LectorGastosLambda.Models.DataBase
         public string? ComercioOriginal { get; set; }
         // Se confirmó solo porque el usuario ya había confirmado este comercio varias veces
         public bool AutoConfirmado { get; set; }
+
+        // Hora "HH:mm" que la IA lee del ticket; solo sirve para armar FechaOperacion, no se guarda
+        [DynamoDBIgnore]
+        public string? HoraOperacion { get; set; }
     }
 }

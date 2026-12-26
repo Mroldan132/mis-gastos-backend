@@ -146,7 +146,7 @@ namespace LectorGastosLambda.Functions
             logger.LogLine($"Correos nuevos en {etiqueta}: {uids.Count}");
 
             // Una conexión IMAP no admite operaciones en paralelo: los correos se descargan en serie
-            var textos = new List<(UniqueId uid, string userId, string texto)>();
+            var textos = new List<(UniqueId uid, string userId, string texto, DateTime llegadaLima)>();
             foreach (var uid in uids)
             {
                 var message = await carpeta.GetMessageAsync(uid);
@@ -163,10 +163,11 @@ namespace LectorGastosLambda.Functions
                     logger.LogWarning($"Correo {uid} en {etiqueta} de '{message.From}' (asunto '{message.Subject}'): no se reconoce a qué usuario pertenece.");
                     continue;
                 }
-                textos.Add((uid, userId, LimpiarContenido(message.HtmlBody ?? message.TextBody)));
+                textos.Add((uid, userId, LimpiarContenido(message.HtmlBody ?? message.TextBody), ReglasGastos.ALima(message.Date)));
             }
 
-            var tareasIA = textos.ToDictionary(t => t.uid, t => ProcesarTicketConIAAsync(t.texto, t.userId, apiKey, model, logger));
+            var tareasIA = textos.ToDictionary(t => t.uid, t => ProcesarTicketConIAAsync(t.texto, t.userId, t.llegadaLima, apiKey, model, logger));
+            var llegadas = textos.ToDictionary(t => t.uid, t => t.llegadaLima);
             await Task.WhenAll(tareasIA.Values);
 
             int guardados = 0, fallidos = 0;
@@ -185,7 +186,7 @@ namespace LectorGastosLambda.Functions
 
                 try
                 {
-                    record.FechaOperacion = await GenerarFechaUnicaAsync(record.UsuarioID, record.FechaOperacion, clavesUsadas);
+                    record.FechaOperacion = await GenerarFechaUnicaAsync(record.UsuarioID, record.FechaOperacion, record.HoraOperacion, llegadas[uid], clavesUsadas);
                     await dbContext.SaveAsync(record);
                     await carpeta.AddFlagsAsync(uid, MessageFlags.Seen, true);
                     guardados++;
@@ -202,13 +203,21 @@ namespace LectorGastosLambda.Functions
             return (guardados, fallidos);
         }
 
+        // Fecha y hora del gasto en hora de Lima: la hora del ticket si la trae; si no, la hora en que llegó el correo
+        // (si llegó ese mismo día); si tampoco, el mediodía, para no mover el gasto de día.
         // FechaOperacion es la sort key: si dos tickets caen en el mismo segundo, el segundo sobrescribiría al primero.
         // Se avanza un segundo hasta encontrar una clave libre (en esta ejecución y en DynamoDB).
-        private async Task<string> GenerarFechaUnicaAsync(string userId, string fechaTicket, HashSet<string> clavesUsadas)
+        private async Task<string> GenerarFechaUnicaAsync(string userId, string fechaTicket, string? horaTicket, DateTime llegadaLima, HashSet<string> clavesUsadas)
         {
-            var ahora = DateTime.UtcNow;
-            var fecha = DateTime.ParseExact(fechaTicket, "yyyy-MM-dd", CultureInfo.InvariantCulture)
-                .Add(new TimeSpan(ahora.Hour, ahora.Minute, ahora.Second));
+            var dia = DateTime.ParseExact(fechaTicket, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+            TimeSpan hora;
+            if (DateTime.TryParseExact(horaTicket?.Trim(), new[] { "HH:mm", "H:mm", "HH:mm:ss", "H:mm:ss" }, CultureInfo.InvariantCulture, DateTimeStyles.None, out var horaLeida))
+                hora = horaLeida.TimeOfDay;
+            else if (llegadaLima.Date == dia)
+                hora = llegadaLima.TimeOfDay;
+            else
+                hora = new TimeSpan(12, 0, 0);
+            var fecha = dia.Add(new TimeSpan(hora.Hours, hora.Minutes, hora.Seconds));
 
             while (true)
             {
@@ -219,7 +228,7 @@ namespace LectorGastosLambda.Functions
             }
         }
 
-        private async Task<Gasto?> ProcesarTicketConIAAsync(string textoLimpio, string userId, string apiKey, string model, ILambdaLogger logger)
+        private async Task<Gasto?> ProcesarTicketConIAAsync(string textoLimpio, string userId, DateTime llegadaLima, string apiKey, string model, ILambdaLogger logger)
         {
             if (string.IsNullOrWhiteSpace(textoLimpio))
             {
@@ -255,11 +264,12 @@ namespace LectorGastosLambda.Functions
                 // --- ESTANDARIZACIÓN PARA LA APP WEB ---
                 record.UsuarioID = userId;
 
-                // Si Gemini no devuelve una fecha válida, se usa la de hoy
+                // Si Gemini no devuelve una fecha válida, se usa el día en que llegó el correo (hora de Lima)
                 if (!DateTime.TryParseExact(record.FechaOperacion, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
                 {
-                    logger.LogWarning($"Fecha inválida de Gemini '{record.FechaOperacion}', se usa la fecha actual.");
-                    record.FechaOperacion = DateTime.UtcNow.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                    logger.LogWarning($"Fecha inválida de Gemini '{record.FechaOperacion}', se usa la fecha en que llegó el correo.");
+                    record.FechaOperacion = llegadaLima.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                    record.HoraOperacion = null;
                 }
 
                 record.GastoId = Guid.NewGuid().ToString();

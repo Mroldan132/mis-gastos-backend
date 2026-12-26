@@ -63,7 +63,7 @@ namespace LectorGastosLambda.Services
             regla.Confirmaciones = regla.Categoria == gasto.Categoria ? regla.Confirmaciones + 1 : 1;
             regla.Categoria = gasto.Categoria;
             regla.NombreComercio = gasto.Comercio;
-            regla.FechaActualizacion = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture);
+            regla.FechaActualizacion = ReglasGastos.AhoraLimaTexto();
             await db.SaveAsync(regla);
         }
     }

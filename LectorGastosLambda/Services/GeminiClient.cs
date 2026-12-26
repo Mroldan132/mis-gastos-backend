@@ -45,6 +45,7 @@ namespace LectorGastosLambda.Services
                             Monto = new { type = "NUMBER" },
                             Moneda = new { type = "STRING", description = "PEN o USD" },
                             FechaOperacion = new { type = "STRING", description = "YYYY-MM-DD" },
+                            HoraOperacion = new { type = "STRING", description = "Hora de la operación en formato HH:mm de 24 horas, tal como aparece en el texto; vacío si no la menciona" },
                             Comercio = new { type = "STRING" },
                             // La IA solo puede responder una categoría del catálogo
                             Categoria = new { type = "STRING", format = "enum", @enum = Categorias.Nombres }

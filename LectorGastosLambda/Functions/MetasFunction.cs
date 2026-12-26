@@ -77,7 +77,7 @@ namespace LectorGastosLambda.Functions
         private static async Task<Meta?> BuscarMeta(string userId, string metaId) =>
             await _dbContext.LoadAsync<Meta>(userId, metaId) ?? await _dbContext.LoadAsync<Meta>(Meta.DuenoHogar, metaId);
 
-        private static string Ahora() => DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss");
+        private static string Ahora() => ReglasGastos.AhoraLimaTexto();
 
         // ====================================================
         // LISTAR

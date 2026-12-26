@@ -101,8 +101,8 @@ namespace LectorGastosLambda.Functions
 
             // La fecha puede venir sola ("YYYY-MM-DD"); se completa con la hora para que la llave sea única
             var fecha = string.IsNullOrEmpty(peticion.Fecha)
-                ? DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss")
-                : peticion.Fecha.Length == 10 ? $"{peticion.Fecha}T{DateTime.UtcNow:HH:mm:ss}" : peticion.Fecha;
+                ? ReglasGastos.AhoraLimaTexto()
+                : peticion.Fecha.Length == 10 ? $"{peticion.Fecha}T{ReglasGastos.AhoraLima():HH:mm:ss}" : peticion.Fecha;
 
             var nuevoGasto = new Gasto
             {

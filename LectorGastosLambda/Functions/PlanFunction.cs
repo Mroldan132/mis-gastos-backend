@@ -132,7 +132,7 @@ namespace LectorGastosLambda.Functions
                 .ToDictionary(g => g.Key, g => g.Last().Monto);
 
             var actuales = await _dbContext.QueryAsync<Presupuesto>(userId, new QueryConfig()).GetRemainingAsync();
-            var ahora = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss");
+            var ahora = ReglasGastos.AhoraLimaTexto();
 
             var borrar = _dbContext.CreateBatchWrite<Presupuesto>();
             foreach (var p in actuales.Where(p => !nuevos.ContainsKey(p.Categoria)))
@@ -201,7 +201,7 @@ namespace LectorGastosLambda.Functions
                 {
                     UsuarioID = userId,
                     FijoId = Guid.NewGuid().ToString(),
-                    FechaCreacion = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss"),
+                    FechaCreacion = ReglasGastos.AhoraLimaTexto(),
                     Categoria = "Servicios"
                 };
             }
@@ -388,7 +388,7 @@ namespace LectorGastosLambda.Functions
                 config.Porcentajes = p.Porcentajes;
             }
 
-            config.FechaActualizacion = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss");
+            config.FechaActualizacion = ReglasGastos.AhoraLimaTexto();
             await _dbContext.SaveAsync(config);
             return Respuestas.Json(200, new { Success = true, Message = "Configuración del hogar guardada" });
         }

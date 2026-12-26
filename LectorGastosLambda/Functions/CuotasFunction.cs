@@ -1,4 +1,5 @@
 ﻿using Amazon.DynamoDBv2;
+using LectorGastosLambda.Services;
 using Amazon.DynamoDBv2.DataModel;
 using Amazon.DynamoDBv2.DocumentModel;
 using Amazon.Lambda.APIGatewayEvents;
@@ -90,7 +91,7 @@ namespace LectorGastosLambda.Functions
             if (!string.IsNullOrEmpty(peticion.Estado)) 
             {
                 gastoCuota.Estado = peticion.Estado;
-                gastoCuota.FechaActualizacion = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss");
+                gastoCuota.FechaActualizacion = ReglasGastos.AhoraLimaTexto();
             }
 
             await _dbContext.SaveAsync(gastoCuota);
